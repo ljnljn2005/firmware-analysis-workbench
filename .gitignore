@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+flash_report.json
+*.report.json
+
+extracted_artifacts/
+single_exports/
+
+.DS_Store
+Thumbs.db

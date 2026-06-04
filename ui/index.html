@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>固件分析工作台</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="logo-badge">FW</div>
+          <div>
+            <div class="app-title">固件分析工作台</div>
+            <div class="app-subtitle">固件镜像、Flash Dump、ESP32 / IoT 题目静态分析</div>
+          </div>
+        </div>
+
+        <div class="topbar-center">
+          <input id="filePath" class="path-input" type="text" placeholder="输入镜像路径，例如 E:\flash.bin" />
+          <button id="sampleButton" class="secondary">填入示例</button>
+          <button id="analyzeButton">开始分析</button>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="exportButton" class="secondary">导出报告</button>
+          <button id="extractButton" class="secondary">导出全部文件</button>
+        </div>
+      </header>
+
+      <div class="workspace">
+        <aside class="sidebar">
+          <div class="sidebar-search">
+            <input id="moduleFilter" type="text" placeholder="过滤模块..." />
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-title">总览</div>
+            <button class="nav-item active" data-view="dashboard">
+              <span>仪表板</span>
+              <span class="nav-badge" id="badgeDashboard">0</span>
+            </button>
+            <button class="nav-item" data-view="partitions">
+              <span>分区视图</span>
+              <span class="nav-badge" id="badgePartitions">0</span>
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-title">分析</div>
+            <button class="nav-item" data-view="matches">
+              <span>命中线索</span>
+              <span class="nav-badge" id="badgeMatches">0</span>
+            </button>
+            <button class="nav-item" data-view="strings">
+              <span>字符串</span>
+              <span class="nav-badge" id="badgeStrings">0</span>
+            </button>
+            <button class="nav-item" data-view="regions">
+              <span>数据区域</span>
+              <span class="nav-badge" id="badgeRegions">0</span>
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-title">文件</div>
+            <button class="nav-item" data-view="files">
+              <span>固件文件</span>
+              <span class="nav-badge" id="badgeFiles">0</span>
+            </button>
+            <button class="nav-item" data-view="hex">
+              <span>十六进制</span>
+              <span class="nav-badge">HEX</span>
+            </button>
+          </div>
+
+          <div class="sidebar-tools">
+            <label for="exportPath">报告路径</label>
+            <input id="exportPath" type="text" placeholder="例如 E:\flash-report.json" />
+
+            <label for="artifactDir">文件导出目录</label>
+            <input id="artifactDir" type="text" placeholder="例如 E:\flash-artifacts" />
+
+            <label for="hexOffset">十六进制偏移</label>
+            <input id="hexOffset" type="text" placeholder="例如 0x2FC000" />
+
+            <label for="hexLength">读取长度</label>
+            <input id="hexLength" type="text" value="256" />
+            <button id="hexButton" class="secondary block">加载十六进制预览</button>
+          </div>
+        </aside>
+
+        <main class="main-area">
+          <section class="main-header">
+            <div>
+              <div class="module-path">固件分析 / 主工作区</div>
+              <h1 id="headerTitle">仪表板</h1>
+            </div>
+            <div id="statusBadge" class="status-badge idle">等待分析</div>
+          </section>
+
+          <section id="summaryCards" class="metric-grid"></section>
+
+          <section id="view-dashboard" class="view active">
+            <div class="layout-two">
+              <article class="panel">
+                <div class="panel-title-row">
+                  <h2>平台判断</h2>
+                </div>
+                <div id="guesses" class="pill-container empty-state">暂无结果</div>
+              </article>
+
+              <article class="panel">
+                <div class="panel-title-row">
+                  <h2>文件导出摘要</h2>
+                </div>
+                <div id="fileSummary" class="info-stack empty-state">暂无结果</div>
+              </article>
+            </div>
+
+            <article class="panel">
+              <div class="panel-title-row">
+                <h2>最近识别的可疑文件</h2>
+              </div>
+              <div id="artifactPreview" class="table-shell empty-state">暂无结果</div>
+            </article>
+          </section>
+
+          <section id="view-partitions" class="view">
+            <article class="panel">
+              <div class="panel-title-row">
+                <h2>ESP32 分区表</h2>
+              </div>
+              <div id="partitionTable" class="table-shell empty-state">暂无结果</div>
+            </article>
+          </section>
+
+          <section id="view-matches" class="view">
+            <article class="panel">
+              <div class="panel-title-row">
+                <h2>命中线索</h2>
+                <input id="matchFilter" class="panel-filter" type="text" placeholder="按 token / wifi / sqlite / cert 过滤" />
+              </div>
+              <div id="matches" class="table-shell empty-state">暂无结果</div>
+            </article>
+          </section>
+
+          <section id="view-strings" class="view">
+            <article class="panel">
+              <div class="panel-title-row">
+                <h2>ASCII 字符串</h2>
+              </div>
+              <div id="stringPreview" class="table-shell empty-state">暂无结果</div>
+            </article>
+          </section>
+
+          <section id="view-regions" class="view">
+            <article class="panel">
+              <div class="panel-title-row">
+                <h2>非 FF 数据区域</h2>
+              </div>
+              <div id="regions" class="table-shell empty-state">暂无结果</div>
+            </article>
+          </section>
+
+          <section id="view-files" class="view">
+            <div class="layout-two">
+              <article class="panel">
+                <div class="panel-title-row">
+                  <h2>固件文件清单</h2>
+                  <input id="fileFilter" class="panel-filter" type="text" placeholder="按文件名 / 类型过滤" />
+                </div>
+                <div id="fileCatalog" class="table-shell empty-state">暂无结果</div>
+              </article>
+
+              <article class="panel">
+                <div class="panel-title-row">
+                  <h2>选中文件</h2>
+                </div>
+                <div id="fileDetail" class="detail-card empty-state">尚未选择文件</div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-hex" class="view">
+            <article class="panel">
+              <div class="panel-title-row">
+                <h2>十六进制预览</h2>
+              </div>
+              <div id="hexPreview" class="table-shell empty-state">暂无结果</div>
+            </article>
+          </section>
+        </main>
+      </div>
+
+      <footer class="statusbar">
+        <div class="statusbar-left">
+          <span class="status-pill">固件分析器</span>
+          <span id="statusText">等待分析</span>
+        </div>
+        <div class="statusbar-right">
+          <span id="footerFileName">未加载镜像</span>
+          <span id="footerMetrics">0 项结果</span>
+        </div>
+      </footer>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
